@@ -1,0 +1,60 @@
+# CAD: rebuild every STL with OpenSCAD and verify each part is a closed mesh
+# that fits the Elegoo Neptune 4 Max (420 x 420 x 480 mm).
+name: CAD
+
+on:
+  push:
+    branches: [main]
+    paths: ["cad/**", ".github/workflows/cad.yml"]
+  pull_request:
+    paths: ["cad/**", ".github/workflows/cad.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    name: Build STLs and check fit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: cad
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install OpenSCAD
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends openscad
+          openscad --version
+
+      - name: Rebuild STLs
+        run: bash build_and_check.sh | tee build.log
+
+      - name: Fail on OpenSCAD errors or warnings
+        run: |
+          if grep -E 'issues=[1-9]' build.log; then
+            echo "::error::OpenSCAD reported errors or warnings"
+            exit 1
+          fi
+
+      - name: Verify manifold meshes and Neptune 4 Max fit
+        run: |
+          # stl_check.py always exits 0, so gate on its summary line as well.
+          python3 stl_check.py | tee check.log
+          grep -q 'ALL PARTS FIT ELEGOO NEPTUNE 4 MAX (420x420x480 mm) AND ARE MANIFOLD' check.log
+          test "$(find stl -maxdepth 1 -name "*.stl" | wc -l)" -eq 9
+
+      - name: Upload STLs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: neptune4max-stl
+          path: cad/stl/*.stl
+          if-no-files-found: error
+          retention-days: 90

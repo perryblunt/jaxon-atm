@@ -1,0 +1,132 @@
+# Release: on a v* tag, re-run the checks, build a release tarball with checksums
+# and SBOM, publish a GitHub release, then deploy to the Raspberry Pi through a
+# self-hosted runner ON the Pi (label: jaxon-pi). The runner only makes outbound
+# connections to GitHub; no inbound ports are opened on the Pi.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Verify and build release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      artifact: ${{ steps.package.outputs.artifact }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            app/requirements.txt
+            requirements-ci.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r app/requirements.txt -r requirements-ci.txt
+
+      - name: Release gate (tests, lint, SAST, dependency audit)
+        run: |
+          (cd app && python -m pytest -q)
+          ruff check app deploy
+          shellcheck deploy/*.sh app/*.sh cad/*.sh
+          bandit -c .bandit -r app deploy -ll
+          pip-audit -r app/requirements.txt --strict
+
+      - name: Package release
+        id: package
+        run: |
+          version="${GITHUB_REF_NAME}"
+          if ! [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag $version is not a version like v1.2.3"
+            exit 1
+          fi
+          name="jaxon-atm-${version}"
+          mkdir -p "release/${name}"
+          cp -a app deploy "release/${name}/"
+          rm -rf "release/${name}/app/data" "release/${name}/app/.env"
+          find "release/${name}" -name '__pycache__' -type d -prune -exec rm -rf {} +
+          printf '%s\n' "$version" > "release/${name}/VERSION"
+          printf '%s\n' "$GITHUB_SHA" > "release/${name}/COMMIT"
+          cyclonedx-py requirements app/requirements.txt --output-reproducible --of JSON \
+            -o "release/${name}/sbom.cdx.json"
+          tar --sort=name --owner=0 --group=0 --numeric-owner \
+            -czf "release/${name}.tar.gz" -C release "$name"
+          (cd release && sha256sum "${name}.tar.gz" > "${name}.tar.gz.sha256")
+          cp "release/${name}/sbom.cdx.json" "release/${name}.cdx.json"
+          ls -l release
+          echo "artifact=${name}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload release bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ${{ steps.package.outputs.artifact }}
+          path: |
+            release/${{ steps.package.outputs.artifact }}.tar.gz
+            release/${{ steps.package.outputs.artifact }}.tar.gz.sha256
+            release/${{ steps.package.outputs.artifact }}.cdx.json
+          if-no-files-found: error
+          retention-days: 90
+
+  github-release:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download release bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: release
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" release/* --title "$TAG" --generate-notes --verify-tag
+
+  deploy-pi:
+    name: Deploy to Raspberry Pi (self-hosted runner)
+    needs: build
+    runs-on: [self-hosted, linux, jaxon-pi]
+    timeout-minutes: 20
+    environment: raspberry-pi
+    concurrency:
+      group: deploy-pi
+      cancel-in-progress: false
+    steps:
+      - name: Download release bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: release
+
+      - name: Install release through the fixed deploy helper
+        env:
+          ARTIFACT: ${{ needs.build.outputs.artifact }}
+        run: |
+          sudo -n /usr/local/sbin/jaxon-atm-deploy \
+            "release/${ARTIFACT}.tar.gz" "release/${ARTIFACT}.tar.gz.sha256"
+
+      - name: Verify service health
+        run: |
+          systemctl is-active --quiet jaxon-atm.service
+          curl -fsS -o /dev/null http://127.0.0.1:8000/api/state
+          echo "Jaxon's ATM is running ${GITHUB_REF_NAME}."

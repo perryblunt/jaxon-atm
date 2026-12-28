@@ -1,0 +1,5 @@
+# Bandit configuration. Tests are excluded because every test uses assert (B101).
+exclude_dirs:
+  - app/tests
+  - app/venv
+  - .venv

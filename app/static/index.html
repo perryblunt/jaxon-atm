@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#0f1f3d">
+  <title>Jaxon's Bank</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='17' r='12' fill='%23f9a8d4'/><rect x='11' y='8' width='10' height='3' rx='1.5' fill='%230f1f3d'/></svg>">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div id="stage" aria-live="polite">
+    <!-- ======================= TOP BAR ======================= -->
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+          <rect x="3" y="3" width="42" height="42" rx="13" fill="#10b981"/>
+          <rect x="14" y="12" width="20" height="4" rx="2" fill="#0f1f3d"/>
+          <ellipse cx="24" cy="28" rx="13" ry="10" fill="#fce7f3"/>
+          <circle cx="20" cy="26" r="2" fill="#0f1f3d"/>
+          <circle cx="28" cy="26" r="2" fill="#0f1f3d"/>
+          <ellipse cx="24" cy="31" rx="4.5" ry="3" fill="#f9a8d4"/>
+        </svg>
+        <div class="brand-text">
+          <div class="brand-name" id="bankName">JAXON'S BANK</div>
+          <div class="brand-sub" id="clockText">Personal Savings ATM</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="pill demo-pill hidden" id="demoPill" type="button" aria-pressed="false">DEMO</button>
+        <div class="pill rank-pill" id="rankPill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.1 5.9 20.4l1.3-6.7-5-4.7 6.8-.8z" fill="currentColor"/></svg>
+          <span id="rankName">Saver in Training</span>
+        </div>
+        <button class="icon-btn" id="muteBtn" type="button" aria-label="Mute sounds" title="Sounds">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <button class="icon-btn lock-btn" id="parentBtn" type="button" aria-label="Parent Mode" title="Parent Mode">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10V7.5a4 4 0 018 0V10" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ======================= MAIN ======================= -->
+    <main class="main">
+      <section class="left-col">
+        <!-- Hero balance -->
+        <div class="card hero">
+          <div class="hero-top">
+            <div>
+              <div class="label">Total Savings</div>
+              <div class="total" id="totalAmount">$0.00</div>
+            </div>
+            <div class="hero-chip" id="heroChip">Every coin counts!</div>
+          </div>
+
+          <div class="split-bar" id="splitBar" aria-hidden="true">
+            <div class="split-jaxon" id="splitJaxon" style="width:50%"></div>
+            <div class="split-parent" id="splitParent" style="width:50%"></div>
+          </div>
+
+          <div class="tallies">
+            <div class="tally tally-jaxon" id="tallyJaxon">
+              <div class="tally-head"><span class="dot dot-jaxon"></span><span id="jaxonTallyLabel">Jaxon's Deposits</span></div>
+              <div class="tally-amount" id="jaxonAmount">$0.00</div>
+            </div>
+            <div class="tally tally-parent" id="tallyParent">
+              <div class="tally-head"><span class="dot dot-parent"></span>Parent Match</div>
+              <div class="tally-amount" id="parentAmount">$0.00</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Milestone progress -->
+        <div class="card progress-card">
+          <div class="progress-head">
+            <div class="progress-title" id="progressTitle">Next: First Deposit</div>
+            <div class="progress-left" id="progressLeft">$10.00 to go</div>
+          </div>
+          <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="progressTrack">
+            <div class="fill" id="progressFill" style="width:0%"></div>
+            <div class="track-badges" id="trackBadges"></div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-soft" id="badgesBtn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 14l-1.5 8 5-3 5 3-1.5-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+              Badges <span class="count" id="badgeCount">0/7</span>
+            </button>
+            <button class="btn btn-soft" id="historyBtn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              History
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mascot panel -->
+      <aside class="card mascot-panel" id="mascotPanel">
+        <div class="speech" id="speech">Hi! I'm Penny. Feed me some savings!</div>
+        <div class="mascot-wrap" id="mascotWrap"></div>
+        <div class="mascot-caption"><span id="mascotName">Penny</span> · <span id="mascotLevel">Saver in Training</span></div>
+      </aside>
+    </main>
+
+    <!-- ======================= DEMO BAR ======================= -->
+    <div class="demo-bar" id="demoBar" aria-hidden="true">
+      <div class="demo-title">Demo deposits<span>Pretend Jaxon inserted…</span></div>
+      <div class="demo-group" id="demoBills"></div>
+      <div class="demo-sep"></div>
+      <div class="demo-group" id="demoCoins"></div>
+      <button class="btn btn-ghost" id="demoClose" type="button">Close</button>
+    </div>
+
+    <!-- Deposit toast -->
+    <div class="toast hidden" id="toast"></div>
+
+    <!-- Flying money layer -->
+    <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+
+    <!-- ======================= BADGES MODAL ======================= -->
+    <div class="overlay hidden" id="badgesModal" role="dialog" aria-modal="true" aria-labelledby="badgesTitle">
+      <div class="modal modal-wide">
+        <div class="modal-head">
+          <h2 id="badgesTitle">Badge Cabinet</h2>
+          <button class="icon-btn close-btn" data-close="badgesModal" type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="badge-grid" id="badgeGrid"></div>
+      </div>
+    </div>
+
+    <!-- ======================= HISTORY MODAL ======================= -->
+    <div class="overlay hidden" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+      <div class="modal modal-wide">
+        <div class="modal-head">
+          <h2 id="historyTitle">Recent Activity</h2>
+          <div class="legend"><span><i class="dot dot-jaxon"></i><span id="legendJaxon">Jaxon</span></span><span><i class="dot dot-parent"></i>Parent Match</span></div>
+          <button class="icon-btn close-btn" data-close="historyModal" type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </div>
+
+    <!-- ======================= PARENT MODE ======================= -->
+    <div class="overlay hidden" id="parentModal" role="dialog" aria-modal="true" aria-labelledby="parentTitle">
+      <div class="modal parent-modal">
+        <div class="modal-head">
+          <h2 id="parentTitle">Parent Mode</h2>
+          <div class="session-timer" id="sessionTimer"></div>
+          <button class="icon-btn close-btn" id="parentClose" type="button" aria-label="Close">✕</button>
+        </div>
+
+        <!-- PIN pad -->
+        <div class="pin-view" id="pinView">
+          <div class="pin-hint">Enter the 4-digit parent PIN</div>
+          <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+          <div class="pin-msg" id="pinMsg"></div>
+          <div class="pin-pad" id="pinPad">
+            <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+            <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+            <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+            <button type="button" data-key="clear" class="pin-alt">Clear</button><button type="button" data-key="0">0</button><button type="button" data-key="back" class="pin-alt" aria-label="Delete">⌫</button>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="parent-view hidden" id="parentView">
+          <div class="default-pin-warning hidden" id="defaultPinWarning">The PIN is still the one set at first start. Please change it below.</div>
+
+          <div class="p-section">
+            <div class="p-label">Match <span id="matchChildName">Jaxon</span>'s last deposit</div>
+            <div class="match-row">
+              <div class="match-target" id="matchTarget">Nothing waiting to be matched</div>
+              <div class="seg" id="matchPctSeg">
+                <button type="button" data-pct="50">50%</button>
+                <button type="button" data-pct="100" class="active">100%</button>
+                <button type="button" data-pct="200">200%</button>
+              </div>
+              <button class="btn btn-gold" id="matchLastBtn" type="button">Match Last Deposit</button>
+            </div>
+          </div>
+
+          <div class="p-grid">
+            <div class="p-section">
+              <div class="p-label">Add money manually</div>
+              <div class="amount-row">
+                <div class="amount-display" id="manualAmount">$0.00</div>
+                <div class="seg small" id="manualSourceSeg">
+                  <button type="button" data-source="parent_match" class="active">Parent Match</button>
+                  <button type="button" data-source="jaxon"><span id="manualJaxonLabel">Jaxon</span></button>
+                </div>
+              </div>
+              <div class="num-pad" id="manualPad">
+                <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+                <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+                <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+                <button type="button" data-key="00">00</button><button type="button" data-key="0">0</button><button type="button" data-key="back">⌫</button>
+              </div>
+              <button class="btn btn-primary full" id="manualAddBtn" type="button">Add to Savings</button>
+            </div>
+
+            <div class="p-col">
+              <div class="p-section">
+                <div class="p-label">Auto-Match every <span id="autoChildName">Jaxon</span> deposit</div>
+                <div class="seg" id="autoSeg">
+                  <button type="button" data-auto="0">Off</button>
+                  <button type="button" data-auto="50">50%</button>
+                  <button type="button" data-auto="100">100%</button>
+                  <button type="button" data-auto="200">200%</button>
+                </div>
+              </div>
+              <div class="p-section">
+                <div class="p-label">Change PIN</div>
+                <div class="pin-change">
+                  <div class="pin-change-display" id="newPinDisplay">New 4-digit PIN</div>
+                  <div class="num-pad mini" id="newPinPad">
+                    <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+                    <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+                    <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+                    <button type="button" data-key="clear">C</button><button type="button" data-key="0">0</button><button type="button" data-key="back">⌫</button>
+                  </div>
+                  <button class="btn btn-soft full" id="savePinBtn" type="button">Save PIN</button>
+                </div>
+              </div>
+              <div class="p-actions">
+                <button class="btn btn-danger" id="undoBtn" type="button">Undo Last</button>
+                <a class="btn btn-soft" id="exportBtn" href="#" download>Export CSV</a>
+              </div>
+            </div>
+          </div>
+          <div class="parent-msg" id="parentMsg"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================= MILESTONE CELEBRATION ======================= -->
+    <div class="celebration hidden" id="celebration" role="dialog" aria-modal="true">
+      <canvas id="confetti"></canvas>
+      <div class="rays" aria-hidden="true"></div>
+      <div class="celebration-inner">
+        <div class="celebration-kicker" id="celebrationKicker">MILESTONE UNLOCKED</div>
+        <div class="celebration-title" id="celebrationTitle">PROFESSIONAL SAVER</div>
+        <div class="celebration-mascot" id="celebrationMascot"></div>
+        <div class="celebration-sub" id="celebrationSub"></div>
+        <button class="btn btn-awesome" id="awesomeBtn" type="button">AWESOME!</button>
+      </div>
+    </div>
+
+    <!-- Tap-to-start (browsers block sound until a tap) -->
+    <div class="start-hint hidden" id="startHint">Tap anywhere to turn on sound</div>
+    <div class="conn hidden" id="connBadge">Reconnecting…</div>
+  </div>
+
+  <script src="/static/sounds.js"></script>
+  <script src="/static/mascot.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

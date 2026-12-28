@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+app/venv/
+
+# Local configuration and secrets (never commit)
+.env
+app/.env
+*.hash
+parent-pin.hash
+
+# Runtime data
+*.db
+*.db-wal
+*.db-shm
+app/data/*
+!app/data/.gitkeep
+backups/
+
+# Build output
+release/
+dist/
+*.tar.gz
+*.cdx.json
+sbom*.json
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

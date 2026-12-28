@@ -1,0 +1,6 @@
+# Pinned tooling used by CI and pre-commit-equivalent local checks.
+#   pip install -r requirements-ci.txt
+ruff==0.17.8
+bandit==1.9.4
+pip-audit==2.10.1
+cyclonedx-bom==9.0.2

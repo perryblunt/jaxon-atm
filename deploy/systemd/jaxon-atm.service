@@ -1,0 +1,51 @@
+[Unit]
+Description=Jaxon's ATM piggy bank backend
+Documentation=file:/opt/jaxon-atm/current/deploy/README.md
+After=network.target
+Wants=jaxon-atm-backup.timer
+
+[Service]
+Type=simple
+User=jaxon-atm
+Group=jaxon-atm
+# GPIO access (/dev/gpiochip*, /dev/gpiomem) without root.
+SupplementaryGroups=gpio
+WorkingDirectory=/opt/jaxon-atm/current/app
+EnvironmentFile=/etc/jaxon-atm/jaxon-atm.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/jaxon-atm/venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=3
+StateDirectory=jaxon-atm
+StateDirectoryMode=0750
+UMask=0027
+
+# ---- Hardening ----
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/jaxon-atm
+PrivateTmp=yes
+# PrivateDevices is intentionally NOT set: it would hide /dev/gpiochip* from gpiozero.
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target

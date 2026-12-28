@@ -1,0 +1,10 @@
+# Jaxon's ATM piggy bank - Python dependencies
+fastapi==0.168.4
+uvicorn==0.58.0
+python-dotenv==1.2.4
+pytest==9.2.0
+httpx==0.29.0
+
+# Raspberry Pi only (hardware mode): install GPIO support with
+#   sudo apt install -y python3-gpiozero
+# Do NOT install gpiozero on a laptop; Demo Mode does not need it.
