@@ -3,6 +3,9 @@
 target-version = "py311"
 line-length = 110
 
+# cad/stl_check.py is kept byte-identical to the corrected enclosure package.
+extend-exclude = ["cad"]
+
 [lint]
 select = ["E4", "E7", "E9", "F", "S"]
 
